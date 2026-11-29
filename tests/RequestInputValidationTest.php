@@ -60,7 +60,7 @@ final class RequestInputValidationTest extends TestCase
         self::assertSame(0, $executions);
         self::assertSame('req-malformed-json', $response->headers()['X-Request-Id']);
         self::assertJsonStringEqualsJsonString(
-            '{"message":"Malformed JSON body","request_id":"req-malformed-json"}',
+            '{"message":"Malformed JSON body","errors":[],"request_id":"req-malformed-json"}',
             $response->body(),
         );
     }

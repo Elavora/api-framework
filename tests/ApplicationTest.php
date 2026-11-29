@@ -103,7 +103,7 @@ final class ApplicationTest extends TestCase
         self::assertStringNotContainsString('secret', $response->body());
         self::assertJsonStringEqualsJsonString(
             sprintf(
-                '{"message":"Internal Server Error","request_id":"%s"}',
+                '{"message":"Internal Server Error","errors":[],"request_id":"%s"}',
                 $response->headers()['X-Request-Id'],
             ),
             $response->body(),
@@ -122,7 +122,7 @@ final class ApplicationTest extends TestCase
 
         self::assertSame(404, $response->status());
         self::assertJsonStringEqualsJsonString(
-            '{"message":"Not Found","request_id":"req-not-found"}',
+            '{"message":"Not Found","errors":[],"request_id":"req-not-found"}',
             $response->body(),
         );
     }

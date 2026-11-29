@@ -248,11 +248,31 @@ final class HttpKernel
         }
 
         $payload = json_decode($response->body(), true);
-        if (!is_array($payload) || array_key_exists('request_id', $payload)) {
+        if (!is_array($payload)) {
             return $response;
         }
 
-        $payload['request_id'] = $request->requestId();
+        // Corpo JSON que nao e objeto mantem o comportamento antigo (sem `errors`).
+        $isObject = str_starts_with(ltrim($response->body()), '{');
+        $needsErrors = $isObject && !array_key_exists('errors', $payload);
+        if (!$needsErrors && array_key_exists('request_id', $payload)) {
+            return $response;
+        }
+
+        if ($needsErrors) {
+            $ordered = [];
+            foreach ($payload as $key => $value) {
+                $ordered[$key] = $value;
+                if ($key === 'message') {
+                    $ordered['errors'] = [];
+                }
+            }
+            $payload = array_key_exists('errors', $ordered) ? $ordered : ['errors' => []] + $ordered;
+        }
+
+        if (!array_key_exists('request_id', $payload)) {
+            $payload['request_id'] = $request->requestId();
+        }
 
         return Response::json(payload: $payload, status: $response->status(), headers: $response->headers());
     }

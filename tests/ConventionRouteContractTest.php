@@ -373,7 +373,7 @@ final class ConventionRouteContractTest extends TestCase
         self::assertSame(404, $response->status());
         self::assertSame('req-refused', $response->headers()['X-Request-Id']);
         self::assertJsonStringEqualsJsonString(
-            '{"message":"Not Found","request_id":"req-refused"}',
+            '{"message":"Not Found","errors":[],"request_id":"req-refused"}',
             $response->body(),
         );
     }
@@ -406,7 +406,7 @@ final class ConventionRouteContractTest extends TestCase
         self::assertSame(404, $response->status());
         self::assertArrayNotHasKey('Allow', $response->headers());
         self::assertJsonStringEqualsJsonString(
-            '{"message":"Not Found","request_id":"req-options"}',
+            '{"message":"Not Found","errors":[],"request_id":"req-options"}',
             $response->body(),
         );
     }

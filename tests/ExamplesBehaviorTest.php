@@ -23,9 +23,9 @@ final class ExamplesBehaviorTest extends TestCase
 {
     private const STORE_BODY = ['code' => 'app-1234', 'title' => 'Revisar'];
     private const TASKS = ['tasks' => [['code' => 'APP-0001', 'title' => 'Escrever a documentação']]];
-    private const FORBIDDEN = ['message' => 'Permissão insuficiente.'];
+    private const FORBIDDEN = ['message' => 'Permissão insuficiente.', 'errors' => []];
     private const INVALID_CODE = ['message' => 'Invalid fields', 'errors' => ['fields' => ['code' => 'Invalid field type']]];
-    private const NOT_FOUND = ['message' => 'Not Found'];
+    private const NOT_FOUND = ['message' => 'Not Found', 'errors' => []];
 
     private static function app(): Application
     {
@@ -191,7 +191,7 @@ final class ExamplesBehaviorTest extends TestCase
 
         $body = self::assertCommon($response, 405);
 
-        self::assertSame(['message' => 'Method GET is not allowed for this endpoint.'], $body);
+        self::assertSame(['message' => 'Method GET is not allowed for this endpoint.', 'errors' => []], $body);
         self::assertSame('POST', $response->headers()['Allow'] ?? null);
     }
 

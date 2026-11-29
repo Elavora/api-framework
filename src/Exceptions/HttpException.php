@@ -42,30 +42,33 @@ final class HttpException extends RuntimeException
      * Cria uma excecao 401 Unauthorized.
      *
      * @param array<string, string> $headers Headers adicionais (por exemplo, WWW-Authenticate).
+     * @param array<string, mixed> $errors Erros seguros para retornar ao cliente.
      */
-    public static function unauthorized(string $message = 'Unauthorized', array $headers = []): self
+    public static function unauthorized(string $message = 'Unauthorized', array $headers = [], array $errors = []): self
     {
-        return new self(message: $message, status: 401, headers: $headers);
+        return new self(message: $message, status: 401, errors: $errors, headers: $headers);
     }
 
     /**
      * Cria uma excecao 403 Forbidden.
      *
      * @param array<string, string> $headers Headers adicionais.
+     * @param array<string, mixed> $errors Erros seguros para retornar ao cliente.
      */
-    public static function forbidden(string $message = 'Forbidden', array $headers = []): self
+    public static function forbidden(string $message = 'Forbidden', array $headers = [], array $errors = []): self
     {
-        return new self(message: $message, status: 403, headers: $headers);
+        return new self(message: $message, status: 403, errors: $errors, headers: $headers);
     }
 
     /**
      * Cria uma excecao 404 Not Found.
      *
      * @param array<string, string> $headers Headers adicionais.
+     * @param array<string, mixed> $errors Erros seguros para retornar ao cliente.
      */
-    public static function notFound(string $message = 'Not Found', array $headers = []): self
+    public static function notFound(string $message = 'Not Found', array $headers = [], array $errors = []): self
     {
-        return new self(message: $message, status: 404, headers: $headers);
+        return new self(message: $message, status: 404, errors: $errors, headers: $headers);
     }
 
     /**
