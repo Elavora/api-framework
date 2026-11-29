@@ -148,7 +148,7 @@ final class ResponseHookTest extends TestCase
         $app->handle(new Request(method: 'GET', path: '/nao-existe', headers: ['X-Request-Id' => 'req-erro']));
 
         self::assertIsString($seenBody);
-        self::assertJsonStringEqualsJsonString('{"message":"Not Found","request_id":"req-erro"}', $seenBody);
+        self::assertJsonStringEqualsJsonString('{"message":"Not Found","errors":[],"request_id":"req-erro"}', $seenBody);
     }
 
     public function testReceivesTheRequest(): void
