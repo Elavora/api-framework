@@ -93,7 +93,7 @@ final class HttpKernel
     public function transientSqlStates(array $sqlStates, int $retryAfterSeconds = 1): void
     {
         foreach ($sqlStates as $state) {
-            if (!is_string($state) || preg_match('/^[0-9A-Z]{5}$/', $state) !== 1) {
+            if (preg_match('/^[0-9A-Z]{5}$/', $state) !== 1) {
                 throw new InvalidArgumentException('SQLSTATE must have 5 characters between 0-9 and A-Z.');
             }
         }
@@ -101,7 +101,7 @@ final class HttpKernel
             throw new InvalidArgumentException('Retry-After must be an integer greater than or equal to 1.');
         }
 
-        $this->transientSqlStates = array_values($sqlStates);
+        $this->transientSqlStates = $sqlStates;
         $this->retryAfterSeconds = $retryAfterSeconds;
     }
 
