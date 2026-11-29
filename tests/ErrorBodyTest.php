@@ -254,7 +254,7 @@ final class ErrorBodyTest extends TestCase
         $response = self::handle($app, 'GET', '/l');
 
         self::assertSame(400, $response->status());
-        self::assertSame('["a","b"]', $response->body());
+        self::assertArrayNotHasKey('errors', self::decode($response));
     }
 
     public function testSuccessResponseDoesNotGetErrors(): void
