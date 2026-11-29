@@ -274,7 +274,9 @@ throw HttpException::badRequest('Invalid payload', [
 ]);
 ```
 
-Fabricas disponiveis: `badRequest` (400), `unauthorized` (401), `forbidden` (403), `notFound` (404), `conflict` (409), `unprocessable` (422) e `internalServerError` (500). Todas aceitam a mensagem; `badRequest`, `conflict` e `unprocessable` aceitam tambem `errors`, e todas aceitam `headers`. Para outro status, use o construtor: `new HttpException(message: ..., status: 429)`.
+Fabricas disponiveis: `badRequest` (400), `unauthorized` (401), `forbidden` (403), `notFound` (404), `conflict` (409), `unprocessable` (422) e `internalServerError` (500). Todas aceitam a mensagem e `headers`; todas menos `internalServerError` aceitam tambem `errors` (em `unauthorized`, `forbidden` e `notFound`, `errors` vem depois de `headers`; use argumento nomeado). Para outro status, use o construtor: `new HttpException(message: ..., status: 429)`.
+
+Todo corpo de erro JSON (status 400 ou maior) traz `message`, `errors` (`[]` quando nao ha detalhes) e `request_id`. Veja [Corpo de erro e fabricas](docs/ERROS-HTTP.md).
 
 Erros inesperados retornam `500 Internal Server Error` sem expor detalhes sensiveis por padrao. Para desenvolvimento, crie a aplicacao com debug:
 
@@ -348,6 +350,7 @@ Leia nesta ordem:
 9. [Automação do repositório](docs/AUTOMACAO.md): os workflows, o Dependabot, as labels e a referência de cada
    arquivo.
 10. [Hook global de resposta](docs/HOOK-DE-RESPOSTA.md): cabeçalhos comuns em toda resposta, inclusive as de erro.
+11. [Corpo de erro e fábricas de HttpException](docs/ERROS-HTTP.md): o formato fixo `message`, `errors`, `request_id`.
 
 ## Licenca
 

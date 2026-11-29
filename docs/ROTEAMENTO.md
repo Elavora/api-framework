@@ -222,7 +222,7 @@ A regra de segurança não muda: `HEAD` num path que a convenção recusa contin
 A resposta é a mesma de um path que não existe:
 
 - status `404`;
-- corpo `{"message": "Not Found", "request_id": "<id da request>"}`;
+- corpo `{"message": "Not Found", "errors": [], "request_id": "<id da request>"}`;
 - header `X-Request-Id`.
 
 A resposta nunca diz qual regra falhou. Ela não cita a classe, o método nem o namespace. Assim, quem faz a request

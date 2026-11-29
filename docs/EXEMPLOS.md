@@ -449,7 +449,7 @@ Em todos os casos, a aplicação é a devolvida por `require 'examples/bootstrap
 `new Request(method: ..., path: ..., body: ..., headers: ...)`. Cada caso usa uma aplicação nova.
 
 Toda resposta, inclusive as de erro, tem os headers `X-Api-Version: 1` e `X-Request-Id`. Toda resposta JSON com
-status `400` ou maior também tem o campo `request_id` no corpo. As colunas de corpo abaixo não mostram o
+status `400` ou maior também tem os campos `errors` (`[]` sem detalhes) e `request_id` no corpo. As colunas de corpo abaixo não mostram o
 `request_id`.
 
 | # | Request | Status | Corpo JSON (sem `request_id`) | Outros efeitos |
@@ -459,18 +459,18 @@ status `400` ou maior também tem o campo `request_id` no corpo. As colunas de c
 | 3 | `GET /task`, duas vezes na mesma aplicação | 200 nas duas | igual ao caso 2 nas duas | o `CacheStore` continua com 1 item |
 | 4 | `GET /task/index` | 200 | igual ao caso 2 | |
 | 5 | `POST /task/store`, corpo `{"code": "app-1234", "title": "Revisar"}`, header `X-App-Permission: tasks.write` | 201 | `{"code": "APP-1234", "title": "Revisar"}` | log da transação: `["begin", "commit"]` |
-| 6 | igual ao 5, sem o header `X-App-Permission` | 403 | `{"message": "Permissão insuficiente."}` | log da transação: `[]` |
-| 7 | igual ao 5, com `X-App-Permission: tasks.read` | 403 | `{"message": "Permissão insuficiente."}` | log da transação: `[]` |
+| 6 | igual ao 5, sem o header `X-App-Permission` | 403 | `{"message": "Permissão insuficiente.", "errors": []}` | log da transação: `[]` |
+| 7 | igual ao 5, com `X-App-Permission: tasks.read` | 403 | `{"message": "Permissão insuficiente.", "errors": []}` | log da transação: `[]` |
 | 8 | igual ao 5, com corpo `{"code": "1234", "title": "Revisar"}` | 400 | `{"message": "Invalid fields", "errors": {"fields": {"code": "Invalid field type"}}}` | log da transação: `[]` |
 | 9 | igual ao 5, com corpo `{"code": "app-1234"}` | 400 | `{"message": "Invalid fields", "errors": {"fields": {"title": "Field not found"}}}` | log da transação: `[]` |
 | 10 | igual ao 8, sem o header `X-App-Permission` | 400 | igual ao caso 8 | a validação roda antes do `Permission` |
-| 11 | `GET /task/store` | 405 | `{"message": "Method GET is not allowed for this endpoint."}` | header `Allow: POST` |
+| 11 | `GET /task/store` | 405 | `{"message": "Method GET is not allowed for this endpoint.", "errors": []}` | header `Allow: POST` |
 | 12 | `POST /tasks/archive` | 200 | `{"archived": true}` | |
-| 13 | `POST /task/archive` | 404 | `{"message": "Not Found"}` | sem `#[Action]` |
-| 14 | `GET /tasks` | 404 | `{"message": "Not Found"}` | não existe `TasksController` |
-| 15 | `GET /Task` | 404 | `{"message": "Not Found"}` | o segmento começa com maiúscula |
-| 16 | `GET /task/Index` | 404 | `{"message": "Not Found"}` | o segmento começa com maiúscula |
-| 17 | `GET /task/index/1` | 404 | `{"message": "Not Found"}` | três segmentos |
+| 13 | `POST /task/archive` | 404 | `{"message": "Not Found", "errors": []}` | sem `#[Action]` |
+| 14 | `GET /tasks` | 404 | `{"message": "Not Found", "errors": []}` | não existe `TasksController` |
+| 15 | `GET /Task` | 404 | `{"message": "Not Found", "errors": []}` | o segmento começa com maiúscula |
+| 16 | `GET /task/Index` | 404 | `{"message": "Not Found", "errors": []}` | o segmento começa com maiúscula |
+| 17 | `GET /task/index/1` | 404 | `{"message": "Not Found", "errors": []}` | três segmentos |
 
 Registro de rota:
 
