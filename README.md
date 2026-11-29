@@ -188,6 +188,8 @@ $app->middleware(
 );
 ```
 
+Para um cabeçalho em TODA resposta, inclusive as de erro (que o middleware não alcança), use `$app->onResponse(...)`. Veja [Hook global de resposta](docs/HOOK-DE-RESPOSTA.md).
+
 ## Atributos de controller
 
 O framework inclui atributos para validar a request antes da action e para expor metadados em `OPTIONS`. Veja
@@ -345,6 +347,7 @@ Leia nesta ordem:
 8. [Versões e publicação](docs/RELEASE.md): labels, betas, estáveis, Packagist e a transição das tags antigas.
 9. [Automação do repositório](docs/AUTOMACAO.md): os workflows, o Dependabot, as labels e a referência de cada
    arquivo.
+10. [Hook global de resposta](docs/HOOK-DE-RESPOSTA.md): cabeçalhos comuns em toda resposta, inclusive as de erro.
 
 ## Licenca
 

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Elavora\Api\Framework\Http;
 
+use Elavora\Api\Framework\Container;
 use Elavora\Api\Framework\Exceptions\HttpException;
+use Elavora\Api\Framework\Logging\Logger;
 use Elavora\Api\Framework\Routing\ConventionRouteResolver;
 use Elavora\Api\Framework\Routing\ControllerResolver;
 use Elavora\Api\Framework\Routing\Router;
@@ -25,6 +27,9 @@ final class HttpKernel
     /** @var list<callable> */
     private array $middleware = [];
 
+    /** @var list<callable> */
+    private array $responseHooks = [];
+
     /**
      * @param Router $router Roteador HTTP da aplicacao.
      * @param ControllerResolver $controllerResolver Resolvedor de handlers e controllers.
@@ -36,6 +41,7 @@ final class HttpKernel
         private readonly ControllerResolver $controllerResolver,
         private readonly ConventionRouteResolver $conventionRouteResolver,
         private readonly bool $debug = false,
+        private readonly ?Container $container = null,
     ) {}
 
     /**
@@ -46,6 +52,16 @@ final class HttpKernel
     public function middleware(callable $middleware): void
     {
         $this->middleware[] = $middleware;
+    }
+
+    /**
+     * Registra um hook aplicado a toda resposta, depois do acabamento do kernel.
+     *
+     * @param callable(Response, Request): Response $hook
+     */
+    public function onResponse(callable $hook): void
+    {
+        $this->responseHooks[] = $hook;
     }
 
     /**
@@ -189,9 +205,37 @@ final class HttpKernel
         $response = $this->withRequestIdPayload($request, $response)
             ->withHeader('X-Request-Id', $request->requestId());
 
+        foreach ($this->responseHooks as $hook) {
+            try {
+                $result = $hook($response, $request);
+                if (!$result instanceof Response) {
+                    throw new \UnexpectedValueException('Response hook must return a Response.');
+                }
+                $response = $result;
+            } catch (Throwable $exception) {
+                $this->logHookFailure($exception);
+            }
+        }
+
+        $response = $response->withHeader('X-Request-Id', $request->requestId());
+
         return $request->httpMethod() === HttpMethod::Head
             ? $response->withBody('')
             : $response;
+    }
+
+    private function logHookFailure(Throwable $exception): void
+    {
+        try {
+            if ($this->container !== null && $this->container->has(Logger::class)) {
+                $logger = $this->container->get(Logger::class);
+                if ($logger instanceof Logger) {
+                    $logger->error('Response hook failed', ['exception' => $exception::class]);
+                }
+            }
+        } catch (Throwable) {
+            // Falha de log nunca deve afetar a resposta.
+        }
     }
 
     /**
