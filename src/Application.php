@@ -35,6 +35,7 @@ final class Application
             controllerResolver: new ControllerResolver($this->container),
             conventionRouteResolver: new ConventionRouteResolver(container: $this->container),
             debug: $debug,
+            container: $this->container,
         );
         $this->emitter = new ResponseEmitter();
     }
@@ -75,6 +76,19 @@ final class Application
     public function middleware(callable $middleware): self
     {
         $this->kernel->middleware($middleware);
+
+        return $this;
+    }
+
+    /**
+     * Registra um hook aplicado a toda resposta de handle().
+     *
+     * @param callable(Response, Request): Response $hook
+     * @see docs/HOOK-DE-RESPOSTA.md
+     */
+    public function onResponse(callable $hook): self
+    {
+        $this->kernel->onResponse($hook);
 
         return $this;
     }
