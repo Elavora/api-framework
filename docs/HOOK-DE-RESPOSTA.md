@@ -44,7 +44,8 @@ $app->onResponse(
 - Roda para **toda** resposta de `handle()`: sucesso, `HttpException` (400, 401, 403, 404, 409, 422...), 404 de rota ou
   de convenção, 405, `OPTIONS`, 400 por corpo JSON inválido, 500 por exceção não tratada, `PDOException` mapeada e respostas de
   controllers.
-- Roda **depois** de o kernel acrescentar `request_id` ao corpo e `X-Request-Id` aos headers, e depois dos middlewares.
+- Roda **depois** de o kernel acrescentar o header `X-Request-Id` (em toda resposta) e o campo `request_id` no corpo (só
+  nas respostas de erro, status 400 ou maior; em sucesso o corpo não muda), e depois dos middlewares.
   Logo ele enxerga a resposta como ela sairá.
 - Em `HEAD`, o hook recebe a resposta ainda com corpo e o kernel esvazia o corpo depois dele; os headers do hook são
   mantidos.
