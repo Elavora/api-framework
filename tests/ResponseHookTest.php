@@ -114,7 +114,7 @@ final class ResponseHookTest extends TestCase
         self::assertSame('nosniff', $response->headers()['X-Content-Type-Options']);
     }
 
-    public function testRunsAfterMiddlewareAndSeesRequestIdInHeaderAndBody(): void
+    public function testRunsAfterMiddlewareAndSeesRequestIdHeader(): void
     {
         $seen = [];
         $app = Application::create();
@@ -132,8 +132,23 @@ final class ResponseHookTest extends TestCase
 
         self::assertSame('m', $seen['headers']['X-Middleware']);
         self::assertSame('req-hook', $seen['headers']['X-Request-Id']);
-        self::assertJsonStringEqualsJsonString('{"a":1,"request_id":"req-hook"}', $seen['body']);
         self::assertSame('req-hook', $response->headers()['X-Request-Id']);
+    }
+
+    public function testSeesRequestIdInBodyOfErrorResponse(): void
+    {
+        $seenBody = null;
+        $app = Application::create();
+        $app->onResponse(static function (Response $response, Request $request) use (&$seenBody): Response {
+            $seenBody = $response->body();
+
+            return $response;
+        });
+
+        $app->handle(new Request(method: 'GET', path: '/nao-existe', headers: ['X-Request-Id' => 'req-erro']));
+
+        self::assertIsString($seenBody);
+        self::assertJsonStringEqualsJsonString('{"message":"Not Found","request_id":"req-erro"}', $seenBody);
     }
 
     public function testReceivesTheRequest(): void
