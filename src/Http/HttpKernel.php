@@ -10,7 +10,9 @@ use Elavora\Api\Framework\Logging\Logger;
 use Elavora\Api\Framework\Routing\ConventionRouteResolver;
 use Elavora\Api\Framework\Routing\ControllerResolver;
 use Elavora\Api\Framework\Routing\Router;
+use InvalidArgumentException;
 use JsonException;
+use PDOException;
 use Throwable;
 
 /**
@@ -29,6 +31,14 @@ final class HttpKernel
 
     /** @var list<callable> */
     private array $responseHooks = [];
+
+    /** @var list<array{class: class-string<Throwable>, mapper: callable}> */
+    private array $exceptionMappings = [];
+
+    /** @var list<string> */
+    private array $transientSqlStates = ['40P01', '40001'];
+
+    private int $retryAfterSeconds = 1;
 
     /**
      * @param Router $router Roteador HTTP da aplicacao.
@@ -65,6 +75,37 @@ final class HttpKernel
     }
 
     /**
+     * Registra um mapeamento de excecao para resposta (consultado do ultimo para o primeiro).
+     *
+     * @param class-string<Throwable> $exceptionClass
+     */
+    public function mapException(string $exceptionClass, callable $mapper): void
+    {
+        $this->exceptionMappings[] = ['class' => $exceptionClass, 'mapper' => $mapper];
+    }
+
+    /**
+     * Define os SQLSTATE transitorios (503 + Retry-After).
+     *
+     * @param list<string> $sqlStates
+     * @throws InvalidArgumentException
+     */
+    public function transientSqlStates(array $sqlStates, int $retryAfterSeconds = 1): void
+    {
+        foreach ($sqlStates as $state) {
+            if (preg_match('/^[0-9A-Z]{5}$/', $state) !== 1) {
+                throw new InvalidArgumentException('SQLSTATE must have 5 characters between 0-9 and A-Z.');
+            }
+        }
+        if ($retryAfterSeconds < 1) {
+            throw new InvalidArgumentException('Retry-After must be an integer greater than or equal to 1.');
+        }
+
+        $this->transientSqlStates = $sqlStates;
+        $this->retryAfterSeconds = $retryAfterSeconds;
+    }
+
+    /**
      * Processa uma request completa e sempre retorna uma Response.
      */
     public function handle(Request $request): Response
@@ -87,7 +128,7 @@ final class HttpKernel
 
                 return $this->finalizeResponse($request, $dispatcher($request));
             } catch (Throwable $exception) {
-                return $this->finalizeResponse($request, $this->exceptionResponse($exception));
+                return $this->finalizeResponse($request, $this->exceptionResponse($exception, $request));
             }
         });
     }
@@ -177,24 +218,120 @@ final class HttpKernel
     /**
      * @throws JsonException
      */
-    private function exceptionResponse(Throwable $exception): Response
+    private function exceptionResponse(Throwable $exception, Request $request): Response
     {
         if ($exception instanceof HttpException) {
-            $payload = ['message' => $exception->getMessage()];
-            if ($exception->errors() !== []) {
-                $payload['errors'] = $exception->errors();
-            }
-
-            return Response::json(
-                payload: $payload,
-                status: $exception->status(),
-                headers: $exception->headers(),
-            );
+            return $this->httpExceptionResponse($exception);
         }
 
-        return Response::internalServerError(
-            message: $this->debug ? $exception->getMessage() : 'Internal Server Error',
+        $mapped = $this->mappedResponse($exception, $request);
+        $isPdo = $exception instanceof PDOException;
+        $sqlState = $exception instanceof PDOException ? $this->sqlState($exception) : null;
+
+        if ($mapped === null) {
+            if ($isPdo && $sqlState !== null && in_array($sqlState, $this->transientSqlStates, true)) {
+                $mapped = Response::json(
+                    payload: ['message' => 'Service Unavailable'],
+                    status: 503,
+                    headers: ['Retry-After' => (string) $this->retryAfterSeconds],
+                );
+            } else {
+                $mapped = Response::internalServerError(
+                    message: $this->debug ? $exception->getMessage() : 'Internal Server Error',
+                );
+            }
+        }
+
+        if ($exception instanceof PDOException) {
+            $this->log($mapped->status() === 503 ? 'warning' : 'error', 'Unhandled database exception', [
+                'exception' => $exception::class,
+                'sqlstate' => $sqlState,
+                'status' => $mapped->status(),
+                'detail' => $exception->getMessage(),
+            ]);
+        }
+
+        return $mapped;
+    }
+
+    /**
+     * @throws JsonException
+     */
+    private function httpExceptionResponse(HttpException $exception): Response
+    {
+        $payload = ['message' => $exception->getMessage()];
+        if ($exception->errors() !== []) {
+            $payload['errors'] = $exception->errors();
+        }
+
+        return Response::json(
+            payload: $payload,
+            status: $exception->status(),
+            headers: $exception->headers(),
         );
+    }
+
+    /**
+     * @throws JsonException
+     */
+    private function mappedResponse(Throwable $exception, Request $request): ?Response
+    {
+        foreach (array_reverse($this->exceptionMappings) as $mapping) {
+            if (!$exception instanceof $mapping['class']) {
+                continue;
+            }
+
+            try {
+                $result = ($mapping['mapper'])($exception, $request);
+            } catch (Throwable $mapperFailure) {
+                $this->log('error', 'Exception mapper failed', [
+                    'exception' => $mapperFailure::class,
+                    'detail' => $mapperFailure->getMessage(),
+                ]);
+
+                continue;
+            }
+
+            if ($result instanceof HttpException) {
+                return $this->httpExceptionResponse($result);
+            }
+            if ($result instanceof Response) {
+                return $result;
+            }
+        }
+
+        return null;
+    }
+
+    private function sqlState(PDOException $exception): ?string
+    {
+        foreach ([$exception->errorInfo[0] ?? null, $exception->getCode()] as $candidate) {
+            if ($candidate !== null && $candidate !== '' && $candidate !== 0) {
+                $state = (string) $candidate;
+
+                return preg_match('/^[0-9A-Z]{5}$/', $state) === 1 ? $state : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function log(string $level, string $message, array $context): void
+    {
+        try {
+            if ($this->container === null || !$this->container->has(Logger::class)) {
+                return;
+            }
+            $logger = $this->container->get(Logger::class);
+            if ($logger instanceof Logger) {
+                $logger->write($level, $message, $context);
+            }
+        } catch (Throwable) {
+            // Falha do logger nunca altera a resposta.
+        }
     }
 
     /**

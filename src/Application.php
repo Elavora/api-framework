@@ -169,6 +169,35 @@ final class Application
     }
 
     /**
+     * Define quais SQLSTATE contam como transitorios (503 + Retry-After).
+     *
+     * @param list<string> $sqlStates Cada item com 5 caracteres entre 0-9 e A-Z.
+     * @param int $retryAfterSeconds Valor de Retry-After, inteiro maior ou igual a 1.
+     * @throws \InvalidArgumentException SQLSTATE mal formado, ou $retryAfterSeconds menor que 1.
+     * @see docs/EXCECOES-PDO.md
+     */
+    public function transientSqlStates(array $sqlStates, int $retryAfterSeconds = 1): self
+    {
+        $this->kernel->transientSqlStates($sqlStates, $retryAfterSeconds);
+
+        return $this;
+    }
+
+    /**
+     * Registra um mapeamento de excecao para resposta (HttpException, Response ou null).
+     *
+     * @param class-string<\Throwable> $exceptionClass Classe ou interface; vale para subclasses.
+     * @param callable(\Throwable, Request): (Exceptions\HttpException|Response|null) $mapper
+     * @see docs/EXCECOES-PDO.md
+     */
+    public function mapException(string $exceptionClass, callable $mapper): self
+    {
+        $this->kernel->mapException($exceptionClass, $mapper);
+
+        return $this;
+    }
+
+    /**
      * Processa uma request e retorna uma resposta.
      */
     public function handle(Request $request): Response

@@ -278,7 +278,7 @@ Fabricas disponiveis: `badRequest` (400), `unauthorized` (401), `forbidden` (403
 
 Todo corpo de erro JSON (status 400 ou maior) traz `message`, `errors` (`[]` quando nao ha detalhes) e `request_id`. Veja [Corpo de erro e fabricas](docs/ERROS-HTTP.md).
 
-Erros inesperados retornam `500 Internal Server Error` sem expor detalhes sensiveis por padrao. Para desenvolvimento, crie a aplicacao com debug:
+Erros inesperados retornam `500 Internal Server Error` sem expor detalhes sensiveis por padrao. `PDOException` vira `500` generico (ou `503` com `Retry-After` para deadlock), sem SQL no corpo; veja [PDOException como resposta HTTP](docs/EXCECOES-PDO.md). Para desenvolvimento, crie a aplicacao com debug:
 
 ```php
 $app = Application::create(debug: true);
@@ -351,6 +351,7 @@ Leia nesta ordem:
    arquivo.
 10. [Hook global de resposta](docs/HOOK-DE-RESPOSTA.md): cabeçalhos comuns em toda resposta, inclusive as de erro.
 11. [Corpo de erro e fábricas de HttpException](docs/ERROS-HTTP.md): o formato fixo `message`, `errors`, `request_id`.
+12. [PDOException como resposta HTTP](docs/EXCECOES-PDO.md): 500 genérico, 503 com `Retry-After` e como configurar.
 
 ## Licenca
 
