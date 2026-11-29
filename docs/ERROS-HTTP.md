@@ -18,13 +18,18 @@ Regras:
 - `errors` está **sempre presente**. Sem detalhes, vale o array vazio: em JSON é `[]` (a lista vazia do PHP). Com
   detalhes, é o objeto que a `HttpException` ou a resposta trouxe, sem alteração.
 - `request_id` é o `X-Request-Id` da requisição (regra que já existia).
-- A ordem das chaves é `message`, `errors`, `request_id`.
+- A ordem das chaves é `message`, `errors`, `request_id` (detalhes abaixo).
 - Vale para todo erro do kernel: `HttpException`, 404 de rota ou de convenção, 405, 400 por corpo JSON inválido,
   500 por exceção não tratada e respostas de erro devolvidas por um controller com `Response::badRequest`,
   `Response::notFound` etc.
-- Não vale para respostas que não são JSON (por exemplo `Response::text` com status 4xx) nem para JSON cujo corpo não é
-  um objeto. Elas continuam como estão.
-- Se o corpo JSON de erro já tem a chave `errors` (inclusive `[]` ou `null`), o kernel não a altera.
+- Não vale para respostas que não são JSON (por exemplo `Response::text` com status 4xx). Elas continuam como estão.
+- JSON de erro cujo corpo não é um objeto (por exemplo uma lista `["a", "b"]`) mantém o comportamento antigo: não
+  recebe `errors`; só recebe `request_id`, como antes.
+- Se o corpo JSON de erro já tem a chave `errors` (inclusive `[]` ou `null`), o kernel não a altera. Uma exceção:
+  quando o kernel precisa acrescentar `request_id`, o corpo é decodificado e codificado de novo, e um `errors` que era
+  objeto vazio (`{}`) sai como `[]`.
+- Ordem das chaves: o kernel coloca `errors` logo depois de `message`; se não há `message`, `errors` vem primeiro.
+  `request_id` vai sempre por último. As demais chaves do corpo mantêm a ordem original.
 
 Antes, a chave `errors` era omitida quando vazia. O comportamento antigo é o contraexemplo: `{"message": "Not Found",
 "request_id": "abc"}` **não** é mais um corpo de erro válido do framework.
